@@ -1,0 +1,176 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { ArrowLeftRight } from "lucide-react";
+
+import AppShell from "@/components/layout/AppShell";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+import { useAuth } from "@/context/AuthContext";
+import { getUserAccounts } from "@/services/accountsService";
+import { transfer } from "@/services/transferService";
+import { transferSchema } from "@/lib/validators";
+import { money } from "@/lib/format";
+
+export default function CustomerTransfer() {
+  const { user } = useAuth();
+  const [tick, setTick] = useState(0);
+  const accounts = getUserAccounts(user.id);
+
+  const form = useForm({
+    resolver: zodResolver(transferSchema),
+    defaultValues: {
+      fromAccountId: accounts[0]?.id || "",
+      toAccountNumber: "",
+      amount: "",
+    },
+  });
+
+  const submit = (data) => {
+    try {
+      const res = transfer(data);
+      toast.success(
+        `Sent ${money(data.amount)}. New balance: ${money(res.fromBalance)}`
+      );
+      form.reset({
+        fromAccountId: data.fromAccountId,
+        toAccountNumber: "",
+        amount: "",
+      });
+      setTick((t) => t + 1);
+    } catch (e) {
+      toast.error(e.message);
+    }
+  };
+
+  const fromId = form.watch("fromAccountId");
+  const fromAcc = accounts.find((a) => a.id === fromId);
+
+  return (
+    <AppShell role="customer">
+      <header className="mb-6">
+        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
+          Transfer money
+        </h1>
+        <p className="text-muted-foreground text-sm mt-1">
+          Send funds to another NovaBank account instantly.
+        </p>
+      </header>
+
+      <div className="grid lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <ArrowLeftRight className="size-4" /> New transfer
+            </CardTitle>
+            <CardDescription>
+              Both debit and credit happen together — atomic, all-or-nothing.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={form.handleSubmit(submit)} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label>From account</Label>
+                <Select
+                  value={form.watch("fromAccountId")}
+                  onValueChange={(v) => form.setValue("fromAccountId", v)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select account" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {accounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.accountNumber} · {a.accountType} · {money(a.balance)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {form.formState.errors.fromAccountId && (
+                  <p className="text-xs text-destructive">
+                    {form.formState.errors.fromAccountId.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Recipient account number</Label>
+                <Input
+                  placeholder="NB1234567890"
+                  {...form.register("toAccountNumber")}
+                />
+                {form.formState.errors.toAccountNumber && (
+                  <p className="text-xs text-destructive">
+                    {form.formState.errors.toAccountNumber.message}
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Try Bob's account or use any seeded account number.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Amount</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  {...form.register("amount")}
+                />
+                {form.formState.errors.amount && (
+                  <p className="text-xs text-destructive">
+                    {form.formState.errors.amount.message}
+                  </p>
+                )}
+              </div>
+
+              <Button type="submit" className="w-full">
+                Send transfer
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Source balance</CardTitle>
+          </CardHeader>
+          <CardContent key={tick}>
+            {fromAcc ? (
+              <>
+                <div className="text-3xl font-semibold">
+                  {money(fromAcc.balance)}
+                </div>
+                <div className="text-xs text-muted-foreground mt-2 font-mono">
+                  {fromAcc.accountNumber}
+                </div>
+                <div className="text-xs text-muted-foreground capitalize">
+                  {fromAcc.accountType} account
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">No account selected.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </AppShell>
+  );
+}
