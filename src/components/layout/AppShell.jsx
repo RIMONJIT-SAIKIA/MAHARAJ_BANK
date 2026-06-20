@@ -9,12 +9,14 @@ import {
   Users,
   ShieldCheck,
   Menu,
+  User,
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const customerLinks = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -36,13 +38,14 @@ function SidebarBody({ links, onNavigate }) {
   const navigate = useNavigate();
 
   return (
-    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex items-center gap-2 px-5 py-5 border-b border-sidebar-border">
+    <div className="flex h-full flex-col bg-sidebar/80 backdrop-blur-xl border-r border-sidebar-border/50 text-sidebar-foreground shadow-2xl">
+      <div className="flex items-center gap-2 px-5 py-5 border-b border-sidebar-border/50">
         <div className="size-8 rounded-md bg-gradient-accent flex items-center justify-center">
           <ShieldCheck className="size-5 text-accent-foreground" />
         </div>
         <div>
-          <div className="font-semibold tracking-tight">NovaBank</div>
+          <div className="font-semibold tracking-tight">
+             Bank</div>
           <div className="text-xs text-sidebar-foreground/70 capitalize">
             {user?.role} portal
           </div>
@@ -69,6 +72,15 @@ function SidebarBody({ links, onNavigate }) {
             <span>{label}</span>
           </NavLink>
         ))}
+
+        <div className="pt-6 pb-2">
+          <div className="px-3 text-xs font-semibold text-sidebar-foreground/50 uppercase tracking-wider mb-3">
+            Theme
+          </div>
+          <div className="px-3 space-y-1">
+            <ThemeToggle />
+          </div>
+        </div>
       </nav>
 
       <div className="border-t border-sidebar-border p-3">
@@ -104,15 +116,15 @@ export default function AppShell({ children, role }) {
         <SidebarBody links={links} />
       </aside>
 
-      {/* Mobile sidebar */}
-      <div className="md:hidden fixed top-3 left-3 z-40">
+      {/* Mobile sidebar and top actions */}
+      <div className="md:hidden fixed top-3 left-3 right-3 z-40 flex justify-between items-center pointer-events-none">
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button size="icon" variant="secondary" className="shadow-card-soft">
+            <Button size="icon" variant="secondary" className="shadow-card-soft pointer-events-auto">
               <Menu className="size-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-64">
+          <SheetContent side="left" className="p-0 w-64 pointer-events-auto">
             <SidebarBody links={links} onNavigate={() => setOpen(false)} />
           </SheetContent>
         </Sheet>

@@ -12,21 +12,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { listTransactions } from "@/services/transactionsService";
-import { listAccounts } from "@/services/accountsService";
+import { useAllAccounts, useAllTransactions } from "@/hooks/useBank";
 
 const PAGE_SIZE = 10;
 
 export default function AdminTransactions() {
-  const accounts = listAccounts();
-  const accountsById = Object.fromEntries(accounts.map((a) => [a.id, a]));
+  const { data: accounts = [], isLoading: loadingAccounts } = useAllAccounts();
+  const { data: txs = [], isLoading: loadingTxs } = useAllTransactions();
+
+  const accountsById = useMemo(() => Object.fromEntries(accounts.map((a) => [a.id, a])), [accounts]);
   const [type, setType] = useState("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
-    return listTransactions()
+    return txs
       .filter((t) => {
         if (type === "all") return true;
         if (type === "deposit") return t.type === "deposit" && !t.transferId;
@@ -48,7 +49,17 @@ export default function AdminTransactions() {
         return true;
       })
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  }, [type, from, to]);
+  }, [txs, type, from, to]);
+
+  if (loadingAccounts || loadingTxs) {
+    return (
+      <AppShell role="admin">
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <p className="text-muted-foreground">Loading transactions...</p>
+        </div>
+      </AppShell>
+    );
+  }
 
   const start = (page - 1) * PAGE_SIZE;
   const pageItems = filtered.slice(start, start + PAGE_SIZE);

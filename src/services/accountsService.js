@@ -1,55 +1,164 @@
-import { storage, uid, accountNumber } from "./storage";
+import { supabase } from "../supabaseClient";
+import { uid, accountNumber } from "./storage";
 
-export function listAccounts() {
-  return storage.get("accounts", []);
-}
-function saveAccounts(accounts) {
-  storage.set("accounts", accounts);
-}
+// -----------------------------
+// GET ALL ACCOUNTS
+// -----------------------------
 
-export function getUserAccounts(userId) {
-  return listAccounts().filter((a) => a.userId === userId);
-}
+export async function listAccounts() {
+  const { data, error } = await supabase
+    .from("accounts")
+    .select("*");
 
-export function getAccountById(id) {
-  return listAccounts().find((a) => a.id === id) || null;
-}
+  if (error) {
+    console.error(error);
+    return [];
+  }
 
-export function getAccountByNumber(number) {
-  return (
-    listAccounts().find(
-      (a) => a.accountNumber.toLowerCase() === String(number).toLowerCase()
-    ) || null
-  );
+  return data;
 }
 
-export function openAccount({ userId, accountType }) {
-  if (!["savings", "current"].includes(accountType))
-    throw new Error("Invalid account type.");
+// -----------------------------
+// GET USER ACCOUNTS
+// -----------------------------
+
+export async function getUserAccounts(userId) {
+  const { data, error } = await supabase
+    .from("accounts")
+    .select("*")
+    .eq("userId", userId);
+
+  if (error) {
+    console.error(error);
+    return [];
+  }
+
+  return data;
+}
+
+// -----------------------------
+// GET ACCOUNT BY ID
+// -----------------------------
+
+export async function getAccountById(id) {
+  const { data, error } = await supabase
+    .from("accounts")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error) {
+    console.error(error);
+    return null;
+  }
+
+  return data;
+}
+
+// -----------------------------
+// GET ACCOUNT BY NUMBER
+// -----------------------------
+
+export async function getAccountByNumber(number) {
+  const { data, error } = await supabase
+    .from("accounts")
+    .select("*")
+    .eq(
+      "accountNumber",
+      String(number)
+    )
+    .single();
+
+  if (error) {
+    console.error(error);
+    return null;
+  }
+
+  return data;
+}
+
+// -----------------------------
+// OPEN ACCOUNT
+// -----------------------------
+
+export async function openAccount({
+  userId,
+  accountType,
+}) {
+
+  if (
+    !["savings", "current"]
+      .includes(accountType)
+  ) {
+    throw new Error(
+      "Invalid account type."
+    );
+  }
+
   const acc = {
     id: uid(),
     userId,
-    accountNumber: accountNumber(),
+    accountNumber:
+      accountNumber(),
     accountType,
     balance: 0,
     status: "active",
-    createdAt: new Date().toISOString(),
+    createdAt:
+      new Date().toISOString(),
   };
-  const all = listAccounts();
-  all.push(acc);
-  saveAccounts(all);
+
+  const { data, error } =
+    await supabase
+      .from("accounts")
+      .insert([acc]);
+
+  if (error) {
+    console.error(error);
+    throw error;
+  }
+
   return acc;
 }
 
-export function updateAccount(id, patch) {
-  const all = listAccounts();
-  const idx = all.findIndex((a) => a.id === id);
-  if (idx === -1) throw new Error("Account not found.");
-  all[idx] = { ...all[idx], ...patch };
-  saveAccounts(all);
-  return all[idx];
+// -----------------------------
+// UPDATE ACCOUNT
+// -----------------------------
+
+export async function updateAccount(
+  id,
+  patch
+) {
+
+  const { data, error } =
+    await supabase
+      .from("accounts")
+      .update(patch)
+      .eq("id", id);
+
+  if (error) {
+    console.error(error);
+    throw error;
+  }
+
+  return data;
 }
 
-export function deleteAccountsForUser(userId) {
-  saveAccounts(listAccounts().filter((a) => a.userId !== userId));
+// -----------------------------
+// DELETE USER ACCOUNTS
+// -----------------------------
+
+export async function deleteAccountsForUser(
+  userId
+) {
+
+  const { error } =
+    await supabase
+      .from("accounts")
+      .delete()
+      .eq("userId", userId);
+
+  if (error) {
+    console.error(error);
+    throw error;
+  }
 }

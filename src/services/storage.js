@@ -1,25 +1,122 @@
-// Tiny localStorage wrapper used by all mock services.
-const PREFIX = "novabank.";
+import { supabase } from "../supabaseClient";
+
+// -----------------------------
+// GENERIC STORAGE WRAPPER
+// -----------------------------
 
 export const storage = {
-  get(key, fallback) {
-    try {
-      const raw = localStorage.getItem(PREFIX + key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
+
+  // GET DATA
+  get: async (table) => {
+
+    const { data, error } =
+      await supabase
+        .from(table)
+        .select("*");
+
+    if (error) {
+      console.error(
+        "GET ERROR:",
+        error.message
+      );
+      return [];
     }
+
+    return data || [];
   },
-  set(key, value) {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value));
+
+  // INSERT DATA
+  set: async (
+    table,
+    values
+  ) => {
+
+    const payload =
+      Array.isArray(values)
+        ? values
+        : [values];
+
+    const { data, error } =
+      await supabase
+        .from(table)
+        .insert(payload);
+
+    if (error) {
+      console.error(
+        "INSERT ERROR:",
+        error.message
+      );
+      return null;
+    }
+
+    return data;
   },
-  remove(key) {
-    localStorage.removeItem(PREFIX + key);
+
+  // UPDATE DATA
+  update: async (
+    table,
+    id,
+    patch
+  ) => {
+
+    const { data, error } =
+      await supabase
+        .from(table)
+        .update(patch)
+        .eq("id", id);
+
+    if (error) {
+      console.error(
+        "UPDATE ERROR:",
+        error.message
+      );
+      return null;
+    }
+
+    return data;
+  },
+
+  // DELETE DATA
+  remove: async (
+    table,
+    column,
+    value
+  ) => {
+
+    const { error } =
+      await supabase
+        .from(table)
+        .delete()
+        .eq(column, value);
+
+    if (error) {
+      console.error(
+        "DELETE ERROR:",
+        error.message
+      );
+    }
   },
 };
 
-export const uid = () =>
-  Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// -----------------------------
+// HELPERS
+// -----------------------------
 
-export const accountNumber = () =>
-  "NB" + Math.floor(1_000_000_000 + Math.random() * 8_999_999_999);
+export const uid = () =>
+  Date.now().toString(36) +
+  Math.random()
+    .toString(36)
+    .slice(2, 8);
+
+// -----------------------------
+// ACCOUNT NUMBER GENERATOR
+// -----------------------------
+
+export const accountNumber =
+  () =>
+    "NB" +
+    Math.floor(
+      1000000000 +
+      Math.random() *
+      9000000000
+    );

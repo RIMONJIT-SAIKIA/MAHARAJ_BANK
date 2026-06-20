@@ -1,62 +1,217 @@
-// Mock auth: bcrypt-hashed passwords stored in localStorage.
-// NOTE: This is for educational/demo purposes only — there is no real backend.
-import bcrypt from "bcryptjs";
-import { storage, uid } from "./storage";
+import { supabase } from "../supabaseClient";
 
-const SESSION_KEY = "session";
+// -----------------------------
+// LIST USERS
+// -----------------------------
 
-export function listUsers() {
-  return storage.get("users", []);
-}
-function saveUsers(users) {
-  storage.set("users", users);
-}
+export async function listUsers() {
 
-export function register({ name, email, password }) {
-  const users = listUsers();
-  if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
-    throw new Error("An account with that email already exists.");
+  const { data, error } =
+    await supabase
+      .from("users")
+      .select("*");
+
+  if (error) {
+    console.error(error);
+    return [];
   }
-  const user = {
-    id: uid(),
-    name: name.trim(),
-    email: email.trim().toLowerCase(),
-    passwordHash: bcrypt.hashSync(password, 8),
-    role: "customer",
-    status: "active",
-    createdAt: new Date().toISOString(),
-  };
-  users.push(user);
-  saveUsers(users);
-  setSession(user.id);
+
+  return data;
+}
+
+// -----------------------------
+// REGISTER USER
+// -----------------------------
+
+export async function register({
+
+  name,
+  email,
+  password,
+
+}) {
+
+  // Create auth account
+  const {data, error,
+  } =
+    await supabase.auth.signUp({
+        email,
+        password,
+      });
+
+  if (error) {
+    throw new Error(
+      error.message
+    );
+  }
+
+  const user =
+    data.user;
+
+  // Save extra user info
+  const {
+    error: dbError,
+  } = await supabase
+    .from("users")
+    .insert([
+      {
+        id: user.id,
+        name:
+          name.trim(),
+
+        email:
+          email
+            .trim()
+            .toLowerCase(),
+
+        role:
+          "customer",
+
+        status:
+          "active",
+
+        createdAt:
+          new Date()
+            .toISOString(),
+      },
+    ]);
+
+  if (dbError) {
+
+    console.error(
+      dbError
+    );
+
+    throw dbError;
+  }
+
   return user;
 }
 
-export function login({ email, password }) {
-  const users = listUsers();
-  const user = users.find(
-    (u) => u.email.toLowerCase() === email.trim().toLowerCase()
-  );
-  if (!user) throw new Error("Invalid email or password.");
-  if (user.status === "blocked")
-    throw new Error("This account has been blocked. Contact an administrator.");
-  if (!bcrypt.compareSync(password, user.passwordHash))
-    throw new Error("Invalid email or password.");
-  setSession(user.id);
-  return user;
+// -----------------------------
+// LOGIN USER
+// -----------------------------
+
+export async function login({
+  email,
+  password,
+}) {
+  const {
+    data,
+    error,
+  } =
+    await supabase.auth
+      .signInWithPassword({
+        email,
+        password,
+      });
+
+  if (error) {
+
+    throw new Error(
+      error.message
+    );
+  }
+
+  // Check user status
+  const {
+    data: userData,
+    error: userError,
+  } = await supabase
+    .from("users")
+    .select("*")
+    .eq(
+      "id",
+      data.user.id
+    )
+    .single();
+
+  if (userError) {
+
+    console.error(
+      userError
+    );
+
+    throw userError;
+  }
+
+  if (
+    userData.status ===
+    "blocked"
+  ) {
+
+    throw new Error(
+      "This account has been blocked."
+    );
+  }
+
+  return userData;
 }
 
-export function logout() {
-  storage.remove(SESSION_KEY);
+// -----------------------------
+// LOGOUT USER
+// -----------------------------
+
+export async function logout() {
+
+  const { error } =
+    await supabase.auth
+      .signOut();
+
+  if (error) {
+
+    console.error(
+      error
+    );
+
+    throw error;
+  }
 }
 
-export function setSession(userId) {
-  storage.set(SESSION_KEY, { userId, at: Date.now() });
-}
+// -----------------------------
+// CURRENT USER
+// -----------------------------
 
-export function currentUser() {
-  const session = storage.get(SESSION_KEY);
-  if (!session) return null;
-  const user = listUsers().find((u) => u.id === session.userId);
-  return user || null;
+export async function currentUser() {
+
+  const {
+    data: { user },
+    error,
+  } =
+    await supabase.auth
+      .getUser();
+
+  if (error) {
+
+    console.error(
+      error
+    );
+
+    return null;
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  // Get full user data
+  const {
+    data: userData,
+    error: userError,
+  } = await supabase
+    .from("users")
+    .select("*")
+    .eq("id", user.id)
+    .single();
+
+  if (userError) {
+
+    console.error(
+      userError
+    );
+
+    return null;
+  }
+
+  return userData;
 }

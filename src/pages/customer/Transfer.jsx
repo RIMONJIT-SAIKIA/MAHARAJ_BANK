@@ -24,37 +24,43 @@ import {
 } from "@/components/ui/select";
 
 import { useAuth } from "@/context/AuthContext";
-import { getUserAccounts } from "@/services/accountsService";
-import { transfer } from "@/services/transferService";
+import { useUserAccounts, useTransfer } from "@/hooks/useBank";
 import { transferSchema } from "@/lib/validators";
 import { money } from "@/lib/format";
+import { useEffect } from "react";
 
 export default function CustomerTransfer() {
   const { user } = useAuth();
-  const [tick, setTick] = useState(0);
-  const accounts = getUserAccounts(user.id);
+  const { data: accounts = [], isLoading } = useUserAccounts(user?.id);
+  const transferMutation = useTransfer();
 
   const form = useForm({
     resolver: zodResolver(transferSchema),
     defaultValues: {
-      fromAccountId: accounts[0]?.id || "",
+      fromAccountId: "",
       toAccountNumber: "",
       amount: "",
     },
   });
 
-  const submit = (data) => {
+  const fromAccountIdValue = form.watch("fromAccountId");
+  useEffect(() => {
+    if (accounts.length > 0 && !fromAccountIdValue) {
+      form.setValue("fromAccountId", accounts[0].id);
+    }
+  }, [accounts, fromAccountIdValue, form]);
+
+  const submit = async (data) => {
     try {
-      const res = transfer(data);
+      const res = await transferMutation.mutateAsync(data);
       toast.success(
-        `Sent ${money(data.amount)}. New balance: ${money(res.fromBalance)}`
+        `Sent ₹${money(data.amount)}. New balance: ₹${money(res.fromBalance)}`
       );
       form.reset({
         fromAccountId: data.fromAccountId,
         toAccountNumber: "",
         amount: "",
       });
-      setTick((t) => t + 1);
     } catch (e) {
       toast.error(e.message);
     }
@@ -62,6 +68,16 @@ export default function CustomerTransfer() {
 
   const fromId = form.watch("fromAccountId");
   const fromAcc = accounts.find((a) => a.id === fromId);
+
+  if (isLoading) {
+    return (
+      <AppShell role="customer">
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <p className="text-muted-foreground">Loading accounts...</p>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell role="customer">
@@ -152,7 +168,7 @@ export default function CustomerTransfer() {
           <CardHeader>
             <CardTitle className="text-base">Source balance</CardTitle>
           </CardHeader>
-          <CardContent key={tick}>
+          <CardContent>
             {fromAcc ? (
               <>
                 <div className="text-3xl font-semibold">

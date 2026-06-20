@@ -13,15 +13,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/context/AuthContext";
-import { getUserAccounts } from "@/services/accountsService";
-import { listTransactions } from "@/services/transactionsService";
+import { useUserAccounts, useAllTransactions } from "@/hooks/useBank";
 
 const PAGE_SIZE = 8;
 
 export default function CustomerTransactions() {
   const { user } = useAuth();
-  const accounts = getUserAccounts(user.id);
-  const accountsById = Object.fromEntries(accounts.map((a) => [a.id, a]));
+  const { data: accounts = [], isLoading: loadingAccs } = useUserAccounts(user?.id);
+  const { data: transactions = [], isLoading: loadingTxs } = useAllTransactions();
+  const accountsById = useMemo(() => Object.fromEntries(accounts.map((a) => [a.id, a])), [accounts]);
 
   const [accountId, setAccountId] = useState("all");
   const [type, setType] = useState("all");
@@ -31,7 +31,7 @@ export default function CustomerTransactions() {
 
   const filtered = useMemo(() => {
     const ids = new Set(accounts.map((a) => a.id));
-    return listTransactions()
+    return transactions
       .filter((t) => ids.has(t.accountId))
       .filter((t) => (accountId === "all" ? true : t.accountId === accountId))
       .filter((t) => {
@@ -55,7 +55,17 @@ export default function CustomerTransactions() {
         return true;
       })
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  }, [accounts, accountId, type, from, to]);
+  }, [accounts, transactions, accountId, type, from, to]);
+
+  if (loadingAccs || loadingTxs) {
+    return (
+      <AppShell role="customer">
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <p className="text-muted-foreground">Loading transactions...</p>
+        </div>
+      </AppShell>
+    );
+  }
 
   const start = (page - 1) * PAGE_SIZE;
   const pageItems = filtered.slice(start, start + PAGE_SIZE);

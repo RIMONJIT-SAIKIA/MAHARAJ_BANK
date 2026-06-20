@@ -33,32 +33,49 @@ import {
 } from "@/components/ui/select";
 
 import { useAuth } from "@/context/AuthContext";
-import { getUserAccounts } from "@/services/accountsService";
 import {
-  deposit,
-  withdraw,
-  getAccountTransactions,
-  listTransactions,
-} from "@/services/transactionsService";
+  useUserAccounts,
+  useAllTransactions,
+  useDeposit,
+  useWithdraw,
+} from "@/hooks/useBank";
 import { amountSchema } from "@/lib/validators";
 import { money } from "@/lib/format";
+import { useEffect } from "react";
 
 export default function CustomerDashboard() {
   const { user } = useAuth();
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
 
-  const accounts = useMemo(() => getUserAccounts(user.id), [user.id, tick]);
+  const { data: accounts = [], isLoading: loadingAccs } = useUserAccounts(user?.id);
+  const { data: transactions = [], isLoading: loadingTxs } = useAllTransactions();
+
   const allTxs = useMemo(() => {
     const ids = new Set(accounts.map((a) => a.id));
-    return listTransactions()
+    return transactions
       .filter((t) => ids.has(t.accountId))
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  }, [accounts, tick]);
+  }, [accounts, transactions]);
 
-  const totalBalance = accounts.reduce((s, a) => s + a.balance, 0);
+  const totalBalance = useMemo(() => accounts.reduce((s, a) => s + a.balance, 0), [accounts]);
   const primary = accounts[0];
-  const primaryTxs = primary ? getAccountTransactions(primary.id) : [];
+  const primaryTxs = useMemo(() => {
+    if (!primary) return [];
+    return transactions
+      .filter((t) => t.accountId === primary.id)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }, [primary, transactions]);
+
+  if (loadingAccs || loadingTxs) {
+    return (
+      <AppShell role="customer">
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <p className="text-muted-foreground">Loading dashboard...</p>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell role="customer">
@@ -178,21 +195,32 @@ export function ActionDialog({ account, mode, onDone, trigger }) {
   const [open, setOpen] = useState(false);
   const [accountId, setAccountId] = useState(account?.id || "");
   const { user } = useAuth();
-  const accounts = getUserAccounts(user.id);
+  const { data: accounts = [] } = useUserAccounts(user?.id);
+  const depositMutation = useDeposit();
+  const withdrawMutation = useWithdraw();
+
+  useEffect(() => {
+    if (account?.id && !accountId) {
+      setAccountId(account.id);
+    }
+  }, [account, accountId]);
+
   const form = useForm({
     resolver: zodResolver(amountSchema),
     defaultValues: { amount: "" },
   });
 
-  const submit = (data) => {
+  const submit = async (data) => {
     const id = accountId || account?.id;
     if (!id) return toast.error("Choose an account.");
     try {
-      if (mode === "deposit")
-        deposit({ accountId: id, amount: data.amount });
-      else withdraw({ accountId: id, amount: data.amount });
+      if (mode === "deposit") {
+        await depositMutation.mutateAsync({ accountId: id, amount: data.amount });
+      } else {
+        await withdrawMutation.mutateAsync({ accountId: id, amount: data.amount });
+      }
       toast.success(
-        `${mode === "deposit" ? "Deposited" : "Withdrew"} ${money(data.amount)}.`
+        `${mode === "deposit" ? "Deposited" : "Withdrew"} ₹${money(data.amount)}.`
       );
       form.reset();
       setOpen(false);

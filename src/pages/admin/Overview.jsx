@@ -3,16 +3,14 @@ import AppShell from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import TransactionTable from "@/components/banking/TransactionTable";
 import { VolumeChart, DepositsVsWithdrawalsChart } from "@/components/banking/Charts";
-import { listUsers } from "@/services/authService";
-import { listAccounts } from "@/services/accountsService";
-import { listTransactions } from "@/services/transactionsService";
+import { useAllUsers, useAllAccounts, useAllTransactions } from "@/hooks/useBank";
 import { money } from "@/lib/format";
 import { Users, Wallet, Banknote, Receipt } from "lucide-react";
 
 export default function AdminOverview() {
-  const users = listUsers();
-  const accounts = listAccounts();
-  const txs = listTransactions();
+  const { data: users = [], isLoading: loadingUsers } = useAllUsers();
+  const { data: accounts = [], isLoading: loadingAccounts } = useAllAccounts();
+  const { data: txs = [], isLoading: loadingTxs } = useAllTransactions();
 
   const stats = useMemo(() => {
     const totals = txs.reduce(
@@ -32,10 +30,20 @@ export default function AdminOverview() {
     };
   }, [users, accounts, txs]);
 
-  const accountsById = Object.fromEntries(accounts.map((a) => [a.id, a]));
-  const recent = [...txs]
+  const accountsById = useMemo(() => Object.fromEntries(accounts.map((a) => [a.id, a])), [accounts]);
+  const recent = useMemo(() => [...txs]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .slice(0, 8);
+    .slice(0, 8), [txs]);
+
+  if (loadingUsers || loadingAccounts || loadingTxs) {
+    return (
+      <AppShell role="admin">
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <p className="text-muted-foreground">Loading bank metrics...</p>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell role="admin">

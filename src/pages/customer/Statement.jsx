@@ -21,22 +21,29 @@ import TransactionTable from "@/components/banking/TransactionTable";
 import { FileDown } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
-import { getUserAccounts } from "@/services/accountsService";
-import { listTransactions } from "@/services/transactionsService";
+import { useUserAccounts, useAllTransactions } from "@/hooks/useBank";
 import { downloadStatement } from "@/lib/pdf";
+import { useEffect } from "react";
 
 export default function CustomerStatement() {
   const { user } = useAuth();
-  const accounts = getUserAccounts(user.id);
-  const [accountId, setAccountId] = useState(accounts[0]?.id || "");
+  const { data: accounts = [], isLoading: loadingAccs } = useUserAccounts(user?.id);
+  const { data: transactions = [], isLoading: loadingTxs } = useAllTransactions();
+  const [accountId, setAccountId] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+
+  useEffect(() => {
+    if (accounts.length > 0 && !accountId) {
+      setAccountId(accounts[0].id);
+    }
+  }, [accounts, accountId]);
 
   const account = accounts.find((a) => a.id === accountId);
 
   const txs = useMemo(() => {
     if (!account) return [];
-    return listTransactions()
+    return transactions
       .filter((t) => t.accountId === account.id)
       .filter((t) => {
         const d = new Date(t.createdAt);
@@ -49,7 +56,17 @@ export default function CustomerStatement() {
         return true;
       })
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  }, [account, from, to]);
+  }, [account, transactions, from, to]);
+
+  if (loadingAccs || loadingTxs) {
+    return (
+      <AppShell role="customer">
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <p className="text-muted-foreground">Loading statement data...</p>
+        </div>
+      </AppShell>
+    );
+  }
 
   const handleDownload = () => {
     if (!account) return toast.error("Select an account.");

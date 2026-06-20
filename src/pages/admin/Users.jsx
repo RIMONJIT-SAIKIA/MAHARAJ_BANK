@@ -24,30 +24,41 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import PagerControls from "@/components/banking/PagerControls";
-import { listUsers } from "@/services/authService";
-import { setUserStatus, deleteUser } from "@/services/adminService";
+import { useAllUsers, useSetUserStatus, useDeleteUser } from "@/hooks/useBank";
 import { dateShort } from "@/lib/format";
 import { Search, Ban, CheckCircle2, Trash2 } from "lucide-react";
 
 const PAGE_SIZE = 8;
 
 export default function AdminUsers() {
-  const [tick, setTick] = useState(0);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const refresh = () => setTick((t) => t + 1);
+
+  const { data: rawUsers = [], isLoading } = useAllUsers();
+  const setStatusMutation = useSetUserStatus();
+  const deleteMutation = useDeleteUser();
 
   const users = useMemo(
     () =>
-      listUsers().filter((u) => {
+      rawUsers.filter((u) => {
         if (!q) return true;
         const t = q.toLowerCase();
         return (
           u.name.toLowerCase().includes(t) || u.email.toLowerCase().includes(t)
         );
       }),
-    [q, tick]
+    [rawUsers, q]
   );
+
+  if (isLoading) {
+    return (
+      <AppShell role="admin">
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <p className="text-muted-foreground">Loading users...</p>
+        </div>
+      </AppShell>
+    );
+  }
 
   const start = (page - 1) * PAGE_SIZE;
   const pageItems = users.slice(start, start + PAGE_SIZE);
@@ -121,11 +132,10 @@ export default function AdminUsers() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => {
+                          onClick={async () => {
                             try {
-                              setUserStatus(u.id, "blocked");
+                              await setStatusMutation.mutateAsync({ userId: u.id, status: "blocked" });
                               toast.success(`Blocked ${u.name}.`);
-                              refresh();
                             } catch (e) {
                               toast.error(e.message);
                             }
@@ -137,11 +147,10 @@ export default function AdminUsers() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => {
+                          onClick={async () => {
                             try {
-                              setUserStatus(u.id, "active");
+                              await setStatusMutation.mutateAsync({ userId: u.id, status: "active" });
                               toast.success(`Unblocked ${u.name}.`);
-                              refresh();
                             } catch (e) {
                               toast.error(e.message);
                             }
@@ -168,11 +177,10 @@ export default function AdminUsers() {
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
                             <AlertDialogAction
-                              onClick={() => {
+                              onClick={async () => {
                                 try {
-                                  deleteUser(u.id);
+                                  await deleteMutation.mutateAsync(u.id);
                                   toast.success(`Deleted ${u.name}.`);
-                                  refresh();
                                 } catch (e) {
                                   toast.error(e.message);
                                 }

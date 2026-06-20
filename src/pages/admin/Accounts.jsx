@@ -11,8 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import PagerControls from "@/components/banking/PagerControls";
-import { listAccounts } from "@/services/accountsService";
-import { listUsers } from "@/services/authService";
+import { useAllAccounts, useAllUsers } from "@/hooks/useBank";
 import { dateShort, money } from "@/lib/format";
 import { Search } from "lucide-react";
 
@@ -22,9 +21,12 @@ export default function AdminAccounts() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
 
-  const usersById = Object.fromEntries(listUsers().map((u) => [u.id, u]));
+  const { data: users = [], isLoading: loadingUsers } = useAllUsers();
+  const { data: rawAccounts = [], isLoading: loadingAccounts } = useAllAccounts();
+
+  const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
   const accounts = useMemo(() => {
-    return listAccounts()
+    return rawAccounts
       .map((a) => ({ ...a, owner: usersById[a.userId] }))
       .filter((a) => {
         if (!q) return true;
@@ -35,7 +37,17 @@ export default function AdminAccounts() {
           a.owner?.email?.toLowerCase().includes(t)
         );
       });
-  }, [q]);
+  }, [q, rawAccounts, usersById]);
+
+  if (loadingUsers || loadingAccounts) {
+    return (
+      <AppShell role="admin">
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <p className="text-muted-foreground">Loading accounts...</p>
+        </div>
+      </AppShell>
+    );
+  }
 
   const start = (page - 1) * PAGE_SIZE;
   const pageItems = accounts.slice(start, start + PAGE_SIZE);

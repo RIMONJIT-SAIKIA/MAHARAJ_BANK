@@ -1,94 +1,126 @@
-// Seeds demo data on first load.
-import bcrypt from "bcryptjs";
-import { storage, uid, accountNumber } from "./storage";
+import { supabase }
+from "../supabaseClient";
 
-const SEED_FLAG = "seeded.v1";
+import {
+  uid,
+  accountNumber,
+} from "./storage";
 
-export function seedIfNeeded() {
-  if (storage.get(SEED_FLAG)) return;
+// -----------------------------
+// SEED DEMO DATA
+// -----------------------------
 
-  const hash = (pw) => bcrypt.hashSync(pw, 8);
+export async function seedIfNeeded() {
 
-  const adminId = uid();
-  const aliceId = uid();
-  const bobId = uid();
+  // Check if users exist
+  const { data: existingUsers }
+    = await supabase
+      .from("users")
+      .select("*");
+
+  if (
+    existingUsers &&
+    existingUsers.length > 0
+  ) {
+    return;
+  }
+
+  // -----------------------------
+  // DEMO USERS
+  // -----------------------------
 
   const users = [
     {
-      id: adminId,
       name: "System Admin",
       email: "admin@bank.local",
-      passwordHash: hash("admin123"),
+      password: "admin123",
       role: "admin",
-      status: "active",
-      createdAt: new Date().toISOString(),
     },
     {
-      id: aliceId,
-      name: "Alice Walker",
-      email: "alice@demo.com",
-      passwordHash: hash("alice123"),
+      name: "MS DHONI",
+      email: "thala07@gmail.com",
+      password: "Thala07",
       role: "customer",
-      status: "active",
-      createdAt: new Date().toISOString(),
     },
     {
-      id: bobId,
-      name: "Bob Chen",
-      email: "bob@demo.com",
-      passwordHash: hash("bob123"),
+      name: "Virat Kohli",
+      email: "vk18@gmail.com",
+      password: "VK18",
       role: "customer",
-      status: "active",
-      createdAt: new Date().toISOString(),
+    },
+    {
+      name: "SRK",
+      email: "badshah@gmail.com",
+      password: "badshah",
+      role: "customer",
     },
   ];
 
-  const aliceAcc = {
-    id: uid(),
-    userId: aliceId,
-    accountNumber: accountNumber(),
-    accountType: "savings",
-    balance: 5400,
-    status: "active",
-    createdAt: new Date().toISOString(),
-  };
-  const bobAcc = {
-    id: uid(),
-    userId: bobId,
-    accountNumber: accountNumber(),
-    accountType: "current",
-    balance: 1820,
-    status: "active",
-    createdAt: new Date().toISOString(),
-  };
+  // -----------------------------
+  // CREATE AUTH USERS
+  // -----------------------------
 
-  // Build a few sample transactions across recent days.
-  const txs = [];
-  const now = Date.now();
-  const day = 86_400_000;
-  const push = (acc, type, amount, daysAgo, balanceAfter) =>
-    txs.push({
-      id: uid(),
-      accountId: acc.id,
-      type,
-      amount,
-      balanceAfter,
-      createdAt: new Date(now - daysAgo * day).toISOString(),
-    });
+  for (const u of users) {
 
-  push(aliceAcc, "deposit", 2000, 28, 2000);
-  push(aliceAcc, "deposit", 1500, 20, 3500);
-  push(aliceAcc, "withdraw", 300, 12, 3200);
-  push(aliceAcc, "deposit", 2500, 6, 5700);
-  push(aliceAcc, "withdraw", 300, 2, 5400);
+    const {
+      data: authData,
+      error: authError,
+    } =
+      await supabase.auth
+        .signUp({
+          email: u.email,
+          password: u.password,
+        });
 
-  push(bobAcc, "deposit", 1200, 25, 1200);
-  push(bobAcc, "deposit", 900, 14, 2100);
-  push(bobAcc, "withdraw", 280, 4, 1820);
+    if (authError) {
+      console.error(authError);
+      continue;
+    }
 
-  storage.set("users", users);
-  storage.set("accounts", [aliceAcc, bobAcc]);
-  storage.set("transactions", txs);
-  storage.set("transfers", []);
-  storage.set(SEED_FLAG, true);
+    const user =
+      authData.user;
+
+    // Save extra data
+    await supabase
+      .from("users")
+      .insert([
+        {
+          id: user.id,
+          name: u.name,
+          email: u.email,
+          role: u.role,
+          status: "active",
+          createdAt:
+            new Date()
+              .toISOString(),
+        },
+      ]);
+
+    // Create account
+    await supabase
+      .from("accounts")
+      .insert([
+        {
+          id: uid(),
+          userId: user.id,
+          accountNumber:
+            accountNumber(),
+          accountType:
+            "savings",
+          balance:
+            Math.floor(
+              Math.random()
+                * 1000000
+            ),
+          status: "active",
+          createdAt:
+            new Date()
+              .toISOString(),
+        },
+      ]);
+  }
+
+  console.log(
+    "Demo data seeded successfully"
+  );
 }

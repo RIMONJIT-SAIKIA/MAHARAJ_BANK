@@ -3,16 +3,17 @@ import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Wallet, PiggyBank } from "lucide-react";
-import { openAccount } from "@/services/accountsService";
+import { useOpenAccount } from "@/hooks/useBank";
 import { useAuth } from "@/context/AuthContext";
 
 export default function Onboarding() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const openAccountMutation = useOpenAccount();
 
-  const choose = (type) => {
+  const choose = async (type) => {
     try {
-      openAccount({ userId: user.id, accountType: type });
+      await openAccountMutation.mutateAsync({ userId: user.id, accountType: type });
       toast.success(`Your ${type} account is ready.`);
       navigate("/dashboard");
     } catch (e) {

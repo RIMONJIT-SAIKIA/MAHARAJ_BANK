@@ -71,18 +71,46 @@ export function BalanceTrendChart({ transactions, currentBalance }) {
             label: "Balance",
             data: data.points,
             borderColor: hsl("--primary"),
-            backgroundColor: hsl("--primary", 0.12),
+            backgroundColor: (context) => {
+              const ctx = context.chart.ctx;
+              const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+              gradient.addColorStop(0, hsl("--primary", 0.5));
+              gradient.addColorStop(1, hsl("--primary", 0.0));
+              return gradient;
+            },
             fill: true,
-            tension: 0.35,
+            tension: 0.4,
             pointRadius: 0,
-            borderWidth: 2,
+            pointHoverRadius: 6,
+            pointHoverBackgroundColor: hsl("--primary"),
+            borderWidth: 3,
           },
         ],
       }}
       options={{
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
+        animation: {
+          duration: 2000,
+          easing: "easeOutQuart",
+        },
+        interaction: {
+          mode: "index",
+          intersect: false,
+        },
+        plugins: { 
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: hsl("--card", 0.9),
+            titleColor: hsl("--foreground"),
+            bodyColor: hsl("--foreground"),
+            borderColor: hsl("--border"),
+            borderWidth: 1,
+            padding: 12,
+            boxPadding: 6,
+            usePointStyle: true,
+          }
+        },
         scales: {
           x: { grid: { display: false }, ticks: { color: hsl("--muted-foreground") } },
           y: { ticks: { color: hsl("--muted-foreground") } },
@@ -139,7 +167,21 @@ export function DepositsVsWithdrawalsChart({ transactions }) {
       options={{
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: hsl("--foreground") } } },
+        animation: {
+          duration: 2000,
+          easing: "easeOutQuart",
+        },
+        plugins: { 
+          legend: { labels: { color: hsl("--foreground") } },
+          tooltip: {
+            backgroundColor: hsl("--card", 0.9),
+            titleColor: hsl("--foreground"),
+            bodyColor: hsl("--foreground"),
+            borderColor: hsl("--border"),
+            borderWidth: 1,
+            padding: 12,
+          }
+        },
         scales: {
           x: { grid: { display: false }, ticks: { color: hsl("--muted-foreground") } },
           y: { ticks: { color: hsl("--muted-foreground") } },

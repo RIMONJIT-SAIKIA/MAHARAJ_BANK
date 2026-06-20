@@ -18,26 +18,34 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Plus, ArrowDownCircle, ArrowUpCircle } from "lucide-react";
+import { useUserAccounts, useOpenAccount } from "@/hooks/useBank";
 import { useAuth } from "@/context/AuthContext";
-import { getUserAccounts, openAccount } from "@/services/accountsService";
 
 export default function CustomerAccounts() {
   const { user } = useAuth();
-  const [tick, setTick] = useState(0);
-  const refresh = () => setTick((t) => t + 1);
-  const accounts = useMemo(() => getUserAccounts(user.id), [user.id, tick]);
+  const { data: accounts = [], isLoading } = useUserAccounts(user?.id);
+  const openAccountMutation = useOpenAccount();
 
   const [newType, setNewType] = useState("savings");
 
-  const create = () => {
+  const create = async () => {
     try {
-      openAccount({ userId: user.id, accountType: newType });
+      await openAccountMutation.mutateAsync({ userId: user.id, accountType: newType });
       toast.success(`Opened a new ${newType} account.`);
-      refresh();
     } catch (e) {
       toast.error(e.message);
     }
   };
+
+  if (isLoading) {
+    return (
+      <AppShell role="customer">
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <p className="text-muted-foreground">Loading accounts...</p>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell role="customer">
@@ -58,7 +66,6 @@ export default function CustomerAccounts() {
               <ActionDialog
                 account={a}
                 mode="deposit"
-                onDone={refresh}
                 trigger={
                   <Button variant="secondary" size="sm">
                     <ArrowDownCircle className="size-4 mr-2" /> Deposit
@@ -68,7 +75,6 @@ export default function CustomerAccounts() {
               <ActionDialog
                 account={a}
                 mode="withdraw"
-                onDone={refresh}
                 trigger={
                   <Button size="sm">
                     <ArrowUpCircle className="size-4 mr-2" /> Withdraw

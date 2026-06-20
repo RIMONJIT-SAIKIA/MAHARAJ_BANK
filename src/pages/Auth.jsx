@@ -3,45 +3,76 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { ShieldCheck, Wallet, ArrowLeftRight, BarChart3 } from "lucide-react";
+
+import {
+  ShieldCheck,
+  Wallet,
+  ArrowLeftRight,
+  BarChart3,
+} from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
 import { useAuth } from "@/context/AuthContext";
 import { loginSchema, registerSchema } from "@/lib/validators";
 import { getUserAccounts } from "@/services/accountsService";
+
+// --------------------------------------------------
+// AUTH PAGE
+// --------------------------------------------------
 
 export default function Auth() {
   const { user, ready, login, register } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState("login");
 
+  // -----------------------------
+  // LOGIN FORM
+  // -----------------------------
   const loginForm = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
+
+  // -----------------------------
+  // REGISTER FORM
+  // -----------------------------
   const regForm = useForm({
     resolver: zodResolver(registerSchema),
     defaultValues: { name: "", email: "", password: "" },
   });
 
+  // -----------------------------
+  // LOADING
+  // -----------------------------
   if (!ready) return null;
+
+  // -----------------------------
+  // REDIRECT IF LOGGED IN
+  // -----------------------------
   if (user) {
-    if (user.role === "admin") return <Navigate to="/admin" replace />;
-    const accs = getUserAccounts(user.id);
-    return <Navigate to={accs.length ? "/dashboard" : "/onboarding"} replace />;
+    if (user.role === "admin") {
+      return <Navigate to="/admin" replace />;
+    }
+    return <Navigate to="/dashboard" replace />;
   }
 
-  const handleLogin = (data) => {
+  // -----------------------------
+  // LOGIN HANDLER
+  // -----------------------------
+  const handleLogin = async (data) => {
     try {
-      const u = login(data);
+      const u = await login(data);
       toast.success(`Welcome back, ${u.name.split(" ")[0]}!`);
-      if (u.role === "admin") navigate("/admin");
-      else {
-        const accs = getUserAccounts(u.id);
+
+      if (u.role === "admin") {
+        navigate("/admin");
+      } else {
+        const accs = await getUserAccounts(u.id);
         navigate(accs.length ? "/dashboard" : "/onboarding");
       }
     } catch (e) {
@@ -49,76 +80,105 @@ export default function Auth() {
     }
   };
 
-  const handleRegister = (data) => {
+  // -----------------------------
+  // REGISTER HANDLER
+  // -----------------------------
+  const handleRegister = async (data) => {
     try {
-      register(data);
-      toast.success("Account created. Choose your first account type.");
+      await register(data);
+      toast.success("Account created successfully.");
       navigate("/onboarding");
     } catch (e) {
       toast.error(e.message);
     }
   };
 
+  // --------------------------------------------------
+  // UI
+  // --------------------------------------------------
+
   return (
-    <main className="min-h-screen grid lg:grid-cols-2 bg-background">
-      {/* Brand panel */}
-      <section className="hidden lg:flex flex-col justify-between bg-gradient-primary text-primary-foreground p-12">
-        <div className="flex items-center gap-2">
-          <div className="size-9 rounded-md bg-gradient-accent flex items-center justify-center">
-            <ShieldCheck className="size-5 text-accent-foreground" />
+    <main className="relative min-h-screen flex flex-col lg:grid lg:grid-cols-2 bg-background overflow-hidden">
+      
+      {/* LEFT SIDE: Hero Section */}
+      <section
+        className="
+          flex flex-col justify-center lg:justify-between
+          bg-gradient-to-tr from-black via-zinc-900 to-zinc-950
+          text-white
+          p-8 md:p-12
+          relative
+          overflow-hidden
+          min-h-[45vh] lg:min-h-screen
+        "
+      >
+        {/* Dark overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
+
+        {/* Golden glow - top left */}
+        <div className="absolute -top-40 -left-40 w-96 h-96 bg-yellow-500/15 rounded-full blur-3xl pointer-events-none" />
+
+        {/* Golden glow - bottom right */}
+        <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-yellow-600/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative flex items-center gap-3 z-10 mb-8 lg:mb-0">
+          <div className="size-10 lg:size-12 rounded-xl bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center shadow-lg">
+            <ShieldCheck className="size-6 lg:size-7 text-black" />
           </div>
-          <span className="text-xl font-semibold tracking-tight">NovaBank</span>
+          <span className="text-xl lg:text-2xl font-bold tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 to-yellow-500 uppercase">
+            MahaRaaj Bank
+          </span>
         </div>
-        <div className="space-y-6 max-w-md">
-          <h1 className="text-4xl font-semibold leading-tight">
-            Banking made simple, secure, and beautifully clear.
+
+        <div className="relative space-y-4 lg:space-y-6 max-w-md z-10 mt-auto lg:mt-0">
+          <h1 className="text-4xl lg:text-5xl font-bold leading-tight text-white drop-shadow-md">
+            Experience <span className="text-yellow-500 block sm:inline">True Wealth.</span>
           </h1>
-          <p className="opacity-80">
-            Manage accounts, send transfers, and track every transaction from one
-            elegant dashboard.
+          <p className="opacity-90 text-base lg:text-lg font-light leading-relaxed">
+            Exclusive banking, seamless transfers, and absolute control. Redefining your financial legacy.
           </p>
-          <div className="grid grid-cols-3 gap-4 pt-4">
+
+          <div className="grid grid-cols-3 gap-3 pt-4">
             <Feature icon={Wallet} label="Multi-account" />
             <Feature icon={ArrowLeftRight} label="Instant transfers" />
             <Feature icon={BarChart3} label="Live insights" />
           </div>
         </div>
-        <div className="text-xs opacity-70">
-          Demo only — no real money is moved.
+
+        <div className="text-xs opacity-70 hidden lg:block pb-2">
+          © {new Date().getFullYear()} MahaRaaj Bank. All rights reserved.
         </div>
       </section>
 
-      {/* Form panel */}
-      <section className="flex items-center justify-center p-6 md:p-10">
-        <Card className="w-full max-w-md shadow-elegant border-border/60">
+      {/* RIGHT SIDE: Auth Form */}
+      <section className="flex-1 flex flex-col items-center justify-center p-6 md:p-10 relative bg-muted/10 lg:bg-transparent -mt-6 lg:mt-0 z-20">
+        <Card className="w-full max-w-md shadow-2xl border border-border/30 bg-background/95 backdrop-blur-3xl transition-all duration-300 hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] rounded-2xl lg:rounded-xl">
           <CardContent className="p-6 md:p-8">
-            <div className="mb-6 lg:hidden flex items-center gap-2">
-              <div className="size-8 rounded-md bg-gradient-primary flex items-center justify-center">
-                <ShieldCheck className="size-5 text-primary-foreground" />
-              </div>
-              <span className="font-semibold">NovaBank</span>
-            </div>
-            <h2 className="text-2xl font-semibold tracking-tight">Welcome</h2>
-            <p className="text-sm text-muted-foreground mb-6">
-              Log in or create your customer account.
-            </p>
 
+            <div className="mb-6 space-y-1">
+              <h2 className="text-2xl font-semibold tracking-tight">
+                Welcome
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Log in or create your customer account.
+              </p>
+            </div>
+
+            {/* TABS */}
             <Tabs value={tab} onValueChange={setTab} className="w-full">
-              <TabsList className="grid grid-cols-2 w-full">
-                <TabsTrigger value="login">Log in</TabsTrigger>
-                <TabsTrigger value="register">Sign up</TabsTrigger>
+              <TabsList className="grid grid-cols-2 w-full mb-6 rounded-lg p-1">
+                <TabsTrigger value="login" className="rounded-md">Log in</TabsTrigger>
+                <TabsTrigger value="register" className="rounded-md">Sign up</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="login" className="pt-4">
-                <form
-                  className="space-y-4"
-                  onSubmit={loginForm.handleSubmit(handleLogin)}
-                >
+              {/* LOGIN */}
+              <TabsContent value="login" className="mt-0">
+                <form className="space-y-4" onSubmit={loginForm.handleSubmit(handleLogin)}>
                   <Field
                     label="Email"
                     type="email"
                     autoComplete="email"
-                    placeholder="you@example.com"
+                    placeholder="newuser@gmail.com"
                     register={loginForm.register("email")}
                     error={loginForm.formState.errors.email?.message}
                   />
@@ -126,32 +186,22 @@ export default function Auth() {
                     label="Password"
                     type="password"
                     autoComplete="current-password"
+                    placeholder="••••••••"
                     register={loginForm.register("password")}
                     error={loginForm.formState.errors.password?.message}
                   />
-                  <Button type="submit" className="w-full">
+                  <Button type="submit" className="w-full mt-2" size="lg">
                     Log in
                   </Button>
                 </form>
-
-                <div className="mt-5 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
-                  <div className="font-medium text-foreground mb-1">
-                    Demo accounts
-                  </div>
-                  <div>Admin · admin@bank.local / admin123</div>
-                  <div>Customer · alice@demo.com / alice123</div>
-                  <div>Customer · bob@demo.com / bob123</div>
-                </div>
               </TabsContent>
 
-              <TabsContent value="register" className="pt-4">
-                <form
-                  className="space-y-4"
-                  onSubmit={regForm.handleSubmit(handleRegister)}
-                >
+              {/* REGISTER */}
+              <TabsContent value="register" className="mt-0">
+                <form className="space-y-4" onSubmit={regForm.handleSubmit(handleRegister)}>
                   <Field
                     label="Full name"
-                    placeholder="Jane Doe"
+                    placeholder="Maharaj Daa"
                     register={regForm.register("name")}
                     error={regForm.formState.errors.name?.message}
                   />
@@ -159,7 +209,7 @@ export default function Auth() {
                     label="Email"
                     type="email"
                     autoComplete="email"
-                    placeholder="you@example.com"
+                    placeholder="mharaaj@king.com"
                     register={regForm.register("email")}
                     error={regForm.formState.errors.email?.message}
                   />
@@ -167,10 +217,11 @@ export default function Auth() {
                     label="Password"
                     type="password"
                     autoComplete="new-password"
+                    placeholder="••••••••"
                     register={regForm.register("password")}
                     error={regForm.formState.errors.password?.message}
                   />
-                  <Button type="submit" className="w-full">
+                  <Button type="submit" className="w-full mt-2" size="lg">
                     Create account
                   </Button>
                 </form>
@@ -178,28 +229,52 @@ export default function Auth() {
             </Tabs>
           </CardContent>
         </Card>
+        
+        <div className="text-xs opacity-50 mt-8 lg:hidden text-center">
+          © {new Date().getFullYear()} MahaRaaj Bank. All rights reserved.
+        </div>
       </section>
     </main>
   );
 }
 
+// --------------------------------------------------
+// FIELD COMPONENT
+// --------------------------------------------------
+
 function Field({ label, error, register, ...rest }) {
   return (
     <div className="space-y-1.5">
-      <Label>{label}</Label>
-      <Input {...register} {...rest} />
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      <Label className="text-sm font-medium">
+        {label}
+      </Label>
+      <Input
+        className="transition-all focus-visible:ring-2 focus-visible:ring-yellow-500/30"
+        {...register}
+        {...rest}
+      />
+      {error && (
+        <p className="text-xs text-destructive mt-1 font-medium">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
 
+// --------------------------------------------------
+// FEATURE CARD
+// --------------------------------------------------
+
 function Feature({ icon: Icon, label }) {
   return (
-    <div className="flex flex-col items-start gap-1.5">
-      <div className="size-9 rounded-md bg-primary-foreground/10 flex items-center justify-center">
-        <Icon className="size-4" />
+    <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-2 group">
+      <div className="size-10 sm:size-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center transition-all duration-300 group-hover:bg-yellow-500/20 group-hover:border-yellow-500/30 group-hover:scale-105">
+        <Icon className="size-5 sm:size-6 text-yellow-400" />
       </div>
-      <span className="text-xs opacity-90">{label}</span>
+      <span className="text-xs sm:text-sm font-medium opacity-90 transition-opacity group-hover:opacity-100">
+        {label}
+      </span>
     </div>
   );
 }
