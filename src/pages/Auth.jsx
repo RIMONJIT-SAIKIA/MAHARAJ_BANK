@@ -106,10 +106,10 @@ export default function Auth() {
           flex flex-col justify-center lg:justify-between
           bg-gradient-to-tr from-black via-zinc-900 to-zinc-950
           text-white
-          p-8 md:p-12
+          p-6 md:p-12
           relative
           overflow-hidden
-          min-h-[45vh] lg:min-h-screen
+          min-h-[40vh] lg:min-h-screen
         "
       >
         {/* Dark overlay */}
@@ -125,13 +125,13 @@ export default function Auth() {
           <div className="size-10 lg:size-12 rounded-xl bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center shadow-lg">
             <ShieldCheck className="size-6 lg:size-7 text-black" />
           </div>
-          <span className="text-xl lg:text-2xl font-bold tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 to-yellow-500 uppercase">
+          <span className="text-lg md:text-xl lg:text-2xl font-bold tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 to-yellow-500 uppercase">
             MahaRaaj Bank
           </span>
         </div>
 
         <div className="relative space-y-4 lg:space-y-6 max-w-md z-10 mt-auto lg:mt-0">
-          <h1 className="text-4xl lg:text-5xl font-bold leading-tight text-white drop-shadow-md">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight text-white drop-shadow-md">
             Experience <span className="text-yellow-500 block sm:inline">True Wealth.</span>
           </h1>
           <p className="opacity-90 text-base lg:text-lg font-light leading-relaxed">
@@ -151,12 +151,12 @@ export default function Auth() {
       </section>
 
       {/* RIGHT SIDE: Auth Form */}
-      <section className="flex-1 flex flex-col items-center justify-center p-6 md:p-10 relative bg-muted/10 lg:bg-transparent -mt-6 lg:mt-0 z-20">
+      <section className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-10 relative bg-muted/10 lg:bg-transparent -mt-6 lg:mt-0 z-20">
         <Card className="w-full max-w-md shadow-2xl border border-border/30 bg-background/95 backdrop-blur-3xl transition-all duration-300 hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] rounded-2xl lg:rounded-xl">
           <CardContent className="p-6 md:p-8">
 
             <div className="mb-6 space-y-1">
-              <h2 className="text-2xl font-semibold tracking-tight">
+              <h2 className="text-xl md:text-2xl font-semibold tracking-tight">
                 Welcome
               </h2>
               <p className="text-sm text-muted-foreground">

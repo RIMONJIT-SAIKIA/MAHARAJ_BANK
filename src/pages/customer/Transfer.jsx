@@ -171,7 +171,7 @@ export default function CustomerTransfer() {
           <CardContent>
             {fromAcc ? (
               <>
-                <div className="text-3xl font-semibold">
+                <div className="text-2xl md:text-3xl font-semibold">
                   {money(fromAcc.balance)}
                 </div>
                 <div className="text-xs text-muted-foreground mt-2 font-mono">

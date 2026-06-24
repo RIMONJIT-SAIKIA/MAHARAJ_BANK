@@ -122,7 +122,7 @@ function Stat({ label, value, icon: Icon, accent }) {
           >
             {label}
           </div>
-          <div className="text-2xl font-semibold mt-1">{value}</div>
+          <div className="text-xl md:text-2xl font-semibold mt-1">{value}</div>
         </div>
         {Icon && (
           <div

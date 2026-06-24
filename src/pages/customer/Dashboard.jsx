@@ -185,7 +185,7 @@ function Stat({ label, value, accent }) {
         >
           {label}
         </div>
-        <div className="text-2xl font-semibold mt-1">{value}</div>
+        <div className="text-xl md:text-2xl font-semibold mt-1">{value}</div>
       </CardContent>
     </Card>
   );
